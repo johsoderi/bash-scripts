@@ -1,9 +1,9 @@
-#!/bin/sed -rf
-#title:       poäng 
-#description: Fixar poäng va. 
+#!/usr/local/bin/gsed -rf
+#title:       points.sed 
+#description: Parse points and names from a file and print them
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-09
-#usage:       [chmod u+x] ./poäng [FILE] [ ... ]
+#usage:       [chmod u+x] ./points.sed [FILE] [ ... ]
 #version:     0.01
 
 
