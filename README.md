@@ -1,5 +1,4 @@
-# Bash scripts
+# random scripts
 
-My solutions for a bunch of scripting assignments during the course "Skriptning" at Nackademin.
-Mostly sh & bash, with some Vagrant automation.
-Comments are in Swedish!
+Mostly sh & bash, some Vagrant automation.
+Most of the comments are in Swedish.
