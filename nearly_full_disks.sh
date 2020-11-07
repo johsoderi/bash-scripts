@@ -1,9 +1,9 @@
 #!/bin/sh
-#title:       disk_full 
-#description: Listar hårddiskar som nästan är fulla
+#title:       nearly_full_disks.sh
+#description: Lists volumes that are nearly full
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-09
-#usage:       [chmod u+x] ./disk_full [<threshold>]
+#usage:       [chmod u+x] ./nearly_full_disks.sh [<threshold>]
 
 do_the_thing () {
 	LIMIT="$1"
