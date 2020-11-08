@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #title:       install_curl.sh 
 #description: Download, compile och install curl under /opt. 
 #author:      Johannes Söderberg Eriksson - DevOps18
