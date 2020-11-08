@@ -1,10 +1,10 @@
-#!/bin/bash
-#title:       vad
-#description: Forskar i filer. 
+#!/usr/bin/env bash
+#title:       what.bash
+#description: What is this file, and is it part of any package?
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-05
-#usage:       [chmod u+x] ./vad {är | innehåller} <file> [<file 2>]...
-#version:     100
+#usage:       [chmod u+x] ./what.bash {is | has} <file> [<file 2>]...
+#version:     100.1
 
 EXITCODE=0
 Q_FLAG=0
@@ -31,13 +31,20 @@ what_is_it () {
 		if [ -e "$1" ] ; then
 			POST_TYPE="$(find "$1" -maxdepth 0 -ls | awk '{print $3}' | cut -c1)"
 			case "$POST_TYPE" in
-				(l) POST_TYPE="länk" ;;
-				(d) POST_TYPE="katalog" ;;
-				(-) POST_TYPE="fil" ;;
+				(l) POST_TYPE="link"
+				    CDIR=$PWD
+				    cd $(dirname $1)
+				    cd $(dirname $(readlink $1))
+				    FULL_PATH="$PWD/$(basename $1)"
+				    POST_TYPE="link to $FULL_PATH"
+				    cd $CDIR
+				    ;;
+				(d) POST_TYPE="directory" ;;
+				(-) POST_TYPE="file" ;;
 			esac
-			qecho "$1 är en $POST_TYPE."
+			qecho "$1 is a $POST_TYPE"
 		else
-			qecho "$1 finns inte."
+			qecho "$1 does not exist."
 			((EXITCODE+=2))
 		fi
 		shift 1
@@ -46,22 +53,32 @@ what_is_it () {
 }
 
 # Funktion som itererar igenom alla argument och kontrollerar vilket paket de tillhör (om något):
-whats_in_it () {
+what_has_it () {
 	while [ $# -gt 0 ]
-	do	
+	do
 		# Om dpkg avslutas utan felkod, sätt $PKG_NAME
-		# till 1:a ordet från sista raden av dess output:	
+		# till 1:a ordet från sista raden av dess output:
 		if dpkg -S "$1" &> /dev/null ; then
 			PKG_NAME=$(dpkg -S "$1" | tail -1 | cut -d: -f1)
-			qecho "$1 finns i $PKG_NAME"
-		
+			qecho "$1 is part of package: $PKG_NAME"
+
 		# Annars, om rpm avslutas utan felkod, sätt $PKG_NAME
 		# till dess output:
 		elif rpm -qf "$1" &> /dev/null ; then
 			PKG_NAME=$(rpm -qf "$1")
-			qecho "$1 finns i $PKG_NAME"
+			qecho "$1 is part of package: $PKG_NAME"
+		# Or if it's a homebrew pkg, check the symlink path for '/cellar/':
+		elif BREW=$(brew --cellar) ; then
+			PKG_NAME=$(find $BREW -name $(basename $1))
+			PKG_NAME=$(echo $PKG_NAME | awk -F'/Cellar/' '{ print $2 }' | cut -d/ -f1)
+			if [[ $PKG_NAME != "" ]] ; then
+				qecho "$1 is part of package: $PKG_NAME"
+			else
+				qecho "$1 is not part of any package"
+				((EXITCODE+=2))
+			fi
 		else
-			qecho "Inget innehåller $1."
+			qecho "$1 is not part of any package, or package manager is not supported."
 			((EXITCODE+=2))
 		fi
 		shift 1
@@ -72,22 +89,22 @@ whats_in_it () {
 # Funktion som kontrollerar argumenten och avgör hur skriptet ska gå vidare:
 check_syntax () {
 	case $# in
-		0) echo "Ja, vad?" >&2 ; exit 1 ;;
+		0) echo "Hello, yes?" >&2 ; exit 1 ;;
 		1)
-			if [ "$1" != "är" ] && [ "$1" != "innehåller" ] ; then
-				echo "Fattar inte." >&2
+			if [ "$1" != "is" ] && [ "$1" != "has" ] ; then
+				echo "I don't get it." >&2
 				((EXITCODE+=1))
 			else
-				echo "Vad $1 vad?" >&2
+				echo "What $1 what?" >&2
 				((EXITCODE+=1))
 			fi ;;
 		*)
-			if [ "$1" == "är" ] ; then
+			if [ "$1" == "is" ] ; then
 				shift 1
 				what_is_it "$@"
-			elif [ "$1" == "innehåller" ] ; then
+			elif [ "$1" == "has" ] ; then
 				shift 1
-				whats_in_it "$@"
+				what_has_it "$@"
 			fi ;;
 	esac
 }
