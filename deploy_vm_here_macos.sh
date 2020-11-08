@@ -1,4 +1,4 @@
-#/bin/bash
+#/usr/bin/env bash
 
 #title:       deploy_vm_here_macos.sh
 #description: Installerar vagrant under macOS och sätter automatiskt upp en webbserver
