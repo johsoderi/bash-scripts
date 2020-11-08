@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/usr/bin/env bash
 #title:       timeout.bash 
 #description: Kör ett kommando med timeout 
 #author:      Johannes Söderberg Eriksson - DevOps18 
