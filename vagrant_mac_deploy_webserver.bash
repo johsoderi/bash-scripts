@@ -1,11 +1,11 @@
 #/usr/bin/env bash
 
-#title:       deploy_vm_here_macos.sh
-#description: Installerar vagrant under macOS och sätter automatiskt upp en webbserver
+#title:       vagrant_mac_deploy_webserver.bash
+#description: Installs Vagrant under macOS and automatically deploys a VM in current dir
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-17
-#usage:       [chmod u+x] ./deploy_vm_here.sh
-#version:     0.24
+#usage:       [chmod u+x] ./vagrant_mac_deploy_webserver.bash
+#version:     0.25
 
 #  Installera Vagrant - macOS/Homebrew/virtualbox
 	brew update
