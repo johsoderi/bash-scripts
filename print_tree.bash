@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #title:       print_tree.bash
 #description: Feed it a path and get a file tree
 #author:      Johannes Söderberg Eriksson - DevOps18
