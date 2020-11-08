@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env nash
 #title:       nearly_full_disks.sh
 #description: Lists volumes that are nearly full
 #author:      Johannes Söderberg Eriksson - DevOps18
