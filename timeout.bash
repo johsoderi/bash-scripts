@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #title:       timeout.bash 
-#description: Kör ett kommando med timeout 
+#description: Run a command with a timeout
 #author:      Johannes Söderberg Eriksson - DevOps18 
 #date:        2019-10-16 
 #usage:       [chmod u+x] ./timeout.bash <time limit in seconds> <command> [<args>]... 
