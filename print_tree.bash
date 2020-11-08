@@ -1,10 +1,10 @@
 #!/bin/bash
-#title:       lista
-#description: Tar en sökväg som argument och matar ut ett filträd
+#title:       print_tree.bash
+#description: Feed it a path and get a file tree
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-12
-#usage:       [chmod u+x] ./lista <PATH>
-#version:     0.11a
+#usage:       [chmod u+x] ./print_tree.bash <PATH>
+#version:     0.11b
 
 if [ "$#" -ne 1 ] ; then
 	exit 1
