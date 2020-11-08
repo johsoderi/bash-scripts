@@ -1,9 +1,9 @@
-#!/usr/bin/env nash
-#title:       nearly_full_disks.sh
+#!/usr/bin/env bash
+#title:       nearly_full_disks.bash
 #description: Lists volumes that are nearly full
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-09
-#usage:       [chmod u+x] ./nearly_full_disks.sh [<threshold>]
+#usage:       [chmod u+x] ./nearly_full_disks.bash [<threshold>]
 
 do_the_thing () {
 	LIMIT="$1"
@@ -33,12 +33,12 @@ case "$#" in
 			do_the_thing "$1"
 		else
 			# Ej heltal, ge felmeddelande och avsluta med status 1:
-			echo "ett heltal förväntades" 1>&2
+			echo "expected an integer" 1>&2
 			exit 1
 		fi
 		;;
 	# Två eller flera argument, ge felmeddelande och avsluta med status 1:
-	(*)	echo "ett heltal förväntades" 1>&2
+	(*)	echo "expected an integer" 1>&2
        		exit 1
 		;;
 esac
