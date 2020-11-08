@@ -1,9 +1,9 @@
 #!/bin/sh
-#title:       fixa_curl.sh 
-#description: Laddar ner, kompilerar och installerar curl under /opt. 
+#title:       install_curl.sh 
+#description: Download, compile och install curl under /opt. 
 #author:      Johannes Söderberg Eriksson - DevOps18
 #date:        2019-10-08
-#usage:       [chmod u+x] ./fixa_curl.sh [-v --verbose] [-c --clean] [-h --help]
+#usage:       [chmod u+x] ./install_curl.sh [-v --verbose] [-c --clean] [-h --help]
 #version:     0.03a
 
 SERV="https://curl.haxx.se/download/"
@@ -22,7 +22,7 @@ clean () {
 }
 
 display_help () {
-	echo "Usage:\n./inl1.3-4.sh [-v --verbose] [-c --clean] [-h --help]"
+	echo "Usage:\n./install_curl.sh [-v --verbose] [-c --clean] [-h --help]"
 	exit 0
 }
 
