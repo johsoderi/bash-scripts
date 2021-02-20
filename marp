@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#title:        marp
+#description:  arp wrapper with vendor names and user-set nicknames
+#author:       johsoderi
+#date:         2020-11-09
+#bash_ver:     >=4.0 
+#usage:        marp [-n --set-nicknames] [-u --update-vendors] [-h --help]
+#version:      0.8
+
+display_help () {
+	echo "Usage: marp [-s --set-nicknames] [-u --update-vendors] [-h --help]"
+	exit 0
+}
+
+dl_vend_list () {
+	echo "Downloading latest MAC vendor list from ieee.org (c:a 5MiB as of nov -20)"
+	test -f ~/.config/marp/vendors || touch ~/.config/marp/vendors
+	curl http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | gsed -r 's/\s+//1' | gsed -r 's/\(base 16\)//g' | gsed -r 's/\s+/ /1' > ~/.config/marp/vendors
+}
+
+# Check/create files:
+test -d ~/.config || mkdir ~/.config
+test -d ~/.config/marp || mkdir ~/.config/marp
+test -f ~/.config/marp/nicknames || echo "00:11:22:33:44:55 Example" > ~/.config/marp/nicknames
+test -f ~/.config/marp/vendors || dl_vend_list
+
+# Read nicknames from config:
+declare -A nicknames
+while read -r line; do
+	mac="$(echo $line | cut -d\  -f1)"
+	nick="$(echo $line | cut -d\  -f2-)"
+	nicknames[$mac]=$nick
+done <<< "$(cat ~/.config/marp/nicknames)"
+
+SETNAMES="0"
+
+while [ "$#" -gt 0 ] ; do
+    case "$1" in
+        (-s               ) SETNAMES="1"  ;;
+        (--set-nicknames  ) SETNAMES="1"  ;;
+        (-u               ) dl_vend_list  ;;
+        (--update-vendors ) dl_vend_list  ;;
+        (-h               ) display_help  ;;
+        (--help           ) display_help  ;;
+        (*                ) display_help  ;;
+    esac
+    shift 1
+done
+
+arp -a | while read line ; do
+    
+    # Get the physical address from the current line of the output from arp -a:
+    raw_mac="$(echo $line | awk 'BEGIN { FS = " at " } ; {print $2}' | awk 'BEGIN { FS = " " } ; {print $1}')"
+    
+    # Make uppercase, expand any '0' to '00' and remove all colons, all to match the format in the vendor file:
+    formatted_mac="$(printf '%s' "$raw_mac" | awk '{ print toupper($0) }' | sed 's/^0:/00/g' | sed 's/$0:/00/g' | sed 's/:0:/00/g' | sed 's/://g')"
+    
+    # Keep only the first 6 chars:
+    curr_vend_code="${formatted_mac:0:6}"
+    
+    # Get the vendor name:
+    manu=$(cat ~/.config/marp/vendors | grep $curr_vend_code | cut -d\  -f2-)
+
+    # If it's empty, replace it with string "<no vendor>":
+    test -n "$manu" || manu="\033[0;49;90m<no vendor>"
+
+    # Get the nickname (if it exists) for the current MAC address:
+    nickname="${nicknames["$raw_mac"]}"
+
+    # Print the wole line:
+    echo -e "$line \033[32m$nickname \033[34m$manu\033[0m"
+
+    # If script is run with '-s' or '--set-nicknames':
+    if [ $SETNAMES -eq "1" ] ; then
+	
+	# Get old nickname:
+        fetched=${nicknames[$raw_mac]}
+        
+	# Ask for new name:
+        read -p "[$fetched]? " name </dev/tty
+
+	# If no name is given, default to old name:
+        name=${name:-$fetched}
+
+	# If $name is not empty...
+        if [ -n "$name" ] ; then
+	    
+	    # ...and has changed:
+            if [[ "$name" != "$fetched" ]] ; then
+
+		# Add to config (old name will stay in file, but only the latest is used):
+                echo "$raw_mac $name" >> ~/.config/marp/nicknames
+            fi
+        fi
+    fi
+done
