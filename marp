@@ -1,95 +1,148 @@
 #!/usr/bin/env bash
-#title:        marp
-#description:  'arp -a' wrapper with vendor names and user-set nicknames
+#title:        marp (marpier arp)
+#description:  Scans local network and shows 'arp -a' output with user-set nicknames and vendor names
 #author:       johsoderi
 #date:         2021-02-20
-#bash_ver:     >=4.0 
-#usage:        marp [-s --set-nicknames] [-u --update-vendors] [-h --help]
-#version:      0.8
+#bash_ver:     >=4.0
+#usage:        marp [-h --help] [-m --monochrome] [-n --no-scan] [-s --set-nicknames] [-u --update-vendors]
+#version:      0.9
 
-display_help () {
-	echo "Usage: marp [-s --set-nicknames] [-u --update-vendors] [-h --help]"
+# Example output:
+#
+#	user@host:~$ marp
+#	Scanning LAN: 192.168.250.1 - 192.168.250.254
+#
+#	rt-ac66u-b650 (192.168.250.1) at d0:17:c2:d6:b6:50 on en0 ifscope [ethernet] Router - ASUSTek COMPUTER INC.
+#	jbookpro (192.168.250.11) at 8c:85:90:18:c:3 on en0 ifscope permanent [ethernet] jBookPro - Apple, Inc.
+#	syntarn (192.168.250.21) at 0:11:32:d2:a0:9e on en0 ifscope [ethernet] DS920+ - Synology Incorporated
+#	philips-hue (192.168.250.23) at ec:b5:fa:1f:f0:5a on en0 ifscope [ethernet] HUE Bridge - Philips Lighting BV
+#	jphone (192.168.250.27) at 2e:29:91:1b:ad:3a on en0 ifscope [ethernet] jPhone - <no vendor>
+#	raspberrypi (192.168.250.150) at b8:27:eb:7a:79:d5 on en0 ifscope [ethernet] PrintPi - Raspberry Pi Foundation
+#	? (192.168.250.178) at 0:11:62:7:d8:a7 on en0 ifscope [ethernet] Receipt printer - STAR MICRONICS CO.,LTD.
+#	? (192.168.250.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet] Broadcast - <no vendor>
+#	? (239.255.255.250) at 1:0:5e:7f:ff:fa on en0 ifscope permanent [ethernet]  - <no vendor>
+
+
+# Set defaults:
+CONF_DIR=~/.config/marp      # A directory of your liking
+LAN_SCAN="1"                 # Scan for devices on local network (takes 10-20sec with my setup, YMMV)
+EXCLUDE="(incomplete)"       # I dont need 245 empty lines. If you do, set to "XZBXZKKSZKWBCKRKXZZBTKXZX!!1"
+MONOCHROME="0"               # Non-colorized output for non-ANSI terminals, as opposed to:
+NICK_COLOR="\033[32m"        # Green
+VEND_COLOR="\033[34m"        # Blue
+NOVEND_COLOR="\033[0;49;90m" # Gray
+RESET="\033[0m"              # Reset colors
+SET_NICKS="0"                # Run in nickname setting mode
+
+
+DISPLAY_USAGE () {
+	echo "Usage: marp [-h --help] [-m --monochrome] [-n --no-scan] [-s --set-nicknames] [-u --update-vendors] "
+	echo "Be sure to separate args (I.e. '-m -n', not '-mn'). For further information, refer to comments in script."
 	exit 0
 }
 
-dl_vend_list () {
+SCAN_LAN () {
+	# The reason for this scan is to populate the ARP cache, which otherwise contains only devices your computer has "talked to" recently.
+	# It takes the first three octets of your local IP(s), adds 1-254 and pings each IP in the background.
+	for LOCAL_IP in $(ifconfig | grep -Eo 'inet (addr:)?([0-9]*\.){3}[0-9]*' | grep -Eo '([0-9]*\.){3}[0-9]*' | grep -v '127.0.0.1'); do
+		SUBNET=$(echo "$LOCAL_IP" | cut -d '.' -f 1-3 | xargs -I "%" echo %.)
+		echo Scanning LAN: "$SUBNET"1 - "$SUBNET"254
+		for i in $(seq 1 254); do
+			ping -c1 -t1 "$SUBNET$i" &>/dev/null &
+		done
+		wait
+	done
+}
+
+DL_VENDOR_LIST () {
+	# Will auto-download if <CONF_DIR>/vendors doesn't exist, or with arg '-u'.
 	echo "Downloading latest MAC vendor list from ieee.org (c:a 5MiB as of nov -20)"
-	test -f ~/.config/marp/vendors || touch ~/.config/marp/vendors
-	curl http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | gsed -r 's/\s+//1' | gsed -r 's/\(base 16\)//g' | gsed -r 's/\s+/ /1' > ~/.config/marp/vendors
+	test -f $CONF_DIR/vendors || touch $CONF_DIR/vendors
+	curl -L http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | gsed -r 's/\s+//1' | gsed -r 's/\(base 16\)//g' | gsed -r 's/\s+/ /1' > $CONF_DIR/vendors
 }
 
 # Check/create files:
-test -d ~/.config || mkdir ~/.config
-test -d ~/.config/marp || mkdir ~/.config/marp
-test -f ~/.config/marp/nicknames || echo "00:11:22:33:44:55 Example" > ~/.config/marp/nicknames
-test -f ~/.config/marp/vendors || dl_vend_list
+test -d $CONF_DIR || mkdir $CONF_DIR
+test -f $CONF_DIR/nicknames || echo "00:11:22:33:44:55 Example nick" > $CONF_DIR/nicknames
+test -f $CONF_DIR/vendors || DL_VENDOR_LIST
 
 # Read nicknames from config:
-declare -A nicknames
-while read -r line; do
-	mac="$(echo $line | cut -d\  -f1)"
-	nick="$(echo $line | cut -d\  -f2-)"
-	nicknames[$mac]=$nick
-done <<< "$(cat ~/.config/marp/nicknames)"
+declare -A NICKNAMES
+while read -r LINE; do
+	MAC="$(echo $LINE | cut -d\  -f1)"
+	NICK="$(echo $LINE | cut -d\  -f2-)"
+	NICKNAMES[$MAC]=$NICK
+done <<< "$(cat $CONF_DIR/nicknames)"
 
-SETNAMES="0"
-
+# Loop through arguments:
 while [ "$#" -gt 0 ] ; do
     case "$1" in
-        (-s               ) SETNAMES="1"  ;;
-        (--set-nicknames  ) SETNAMES="1"  ;;
-        (-u               ) dl_vend_list  ;;
-        (--update-vendors ) dl_vend_list  ;;
-        (-h               ) display_help  ;;
-        (--help           ) display_help  ;;
-        (*                ) display_help  ;;
+        (-s|--set-nicknames  ) SET_NICKS="1"  ;;
+        (-u|--update-vendors ) DL_VENDOR_LIST ;;
+        (-n|--no-scan        ) LAN_SCAN="0"   ;;
+        (-m|--monochrome     ) MONOCHROME="1" ;;
+        (-h|--help|*         ) DISPLAY_USAGE  ;;
     esac
     shift 1
 done
 
-arp -a | while read line ; do
-    
+if [ $LAN_SCAN -eq "1" ] ; then
+	SCAN_LAN
+fi
+
+
+if [ $MONOCHROME -eq "1" ] ; then
+	NICK_COLOR=
+	VEND_COLOR=
+	NOVEND_COLOR=
+	RESET=
+fi
+
+echo ""
+
+arp -a | grep -v $EXCLUDE | while read LINE ; do
+
     # Get the physical address from the current line of the output from arp -a:
-    raw_mac="$(echo $line | awk 'BEGIN { FS = " at " } ; {print $2}' | awk 'BEGIN { FS = " " } ; {print $1}')"
-    
+    RAW_MAC="$(echo $LINE | awk 'BEGIN { FS = " at " } ; {print $2}' | awk 'BEGIN { FS = " " } ; {print $1}')"
+
     # Make uppercase, expand any '0' to '00' and remove all colons, all to match the format in the vendor file:
-    formatted_mac="$(printf '%s' "$raw_mac" | awk '{ print toupper($0) }' | sed 's/^0:/00/g' | sed 's/$0:/00/g' | sed 's/:0:/00/g' | sed 's/://g')"
-    
+    FORMATTED_MAC="$(printf '%s' "$RAW_MAC" | awk '{ print toupper($0) }' | sed 's/^0:/00/g' | sed 's/$0:/00/g' | sed 's/:0:/00/g' | sed 's/://g')"
+
     # Keep only the first 6 chars:
-    curr_vend_code="${formatted_mac:0:6}"
-    
+    CURR_VEND_CODE="${FORMATTED_MAC:0:6}"
+
     # Get the vendor name:
-    manu=$(cat ~/.config/marp/vendors | grep $curr_vend_code | cut -d\  -f2-)
+    VENDOR=$(cat $CONF_DIR/vendors | grep $CURR_VEND_CODE | cut -d\  -f2-)
 
     # If it's empty, replace it with string "<no vendor>":
-    test -n "$manu" || manu="\033[0;49;90m<no vendor>"
+    test -n "$VENDOR" || VENDOR="$NOVEND_COLOR<no vendor>$RESET"
 
     # Get the nickname (if it exists) for the current MAC address:
-    nickname="${nicknames["$raw_mac"]}"
+    NICKNAME="${NICKNAMES["$RAW_MAC"]}"
 
     # Print the wole line:
-    echo -e "$line \033[32m$nickname \033[34m$manu\033[0m"
+    echo -e "$LINE $NICK_COLOR$NICKNAME - $VEND_COLOR$VENDOR$RESET"
 
     # If script is run with '-s' or '--set-nicknames':
-    if [ $SETNAMES -eq "1" ] ; then
-	
+    if [ $SET_NICKS -eq "1" ] ; then
+
 	# Get old nickname:
-        fetched=${nicknames[$raw_mac]}
-        
+        FETCHED=${NICKNAMES[$RAW_MAC]}
+
 	# Ask for new name:
-        read -p "[$fetched]? " name </dev/tty
+        read -p "[$FETCHED]? " NAME </dev/tty
 
 	# If no name is given, default to old name:
-        name=${name:-$fetched}
+        name=${NAME:-$FETCHED}
 
-	# If $name is not empty...
-        if [ -n "$name" ] ; then
-	    
+	# If $NAME is not empty...
+        if [ -n "$NAME" ] ; then
+
 	    # ...and has changed:
-            if [[ "$name" != "$fetched" ]] ; then
+            if [[ "$NAME" != "$FETCHED" ]] ; then
 
-		# Add to config (old name will stay in file, but only the latest is used):
-                echo "$raw_mac $name" >> ~/.config/marp/nicknames
+		# Add to config (old names will stay in the file, but only the latest is used):
+                echo "$RAW_MAC $NAME" >> $CONF_DIR/nicknames
             fi
         fi
     fi
