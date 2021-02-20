@@ -4,7 +4,7 @@
 #author:       johsoderi
 #date:         2020-11-09
 #bash_ver:     >=4.0 
-#usage:        marp [-n --set-nicknames] [-u --update-vendors] [-h --help]
+#usage:        marp [-s --set-nicknames] [-u --update-vendors] [-h --help]
 #version:      0.8
 
 display_help () {
