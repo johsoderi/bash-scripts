@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #title:        marp
-#description:  arp wrapper with vendor names and user-set nicknames
+#description:  'arp -a' wrapper with vendor names and user-set nicknames
 #author:       johsoderi
-#date:         2020-11-09
+#date:         2021-02-20
 #bash_ver:     >=4.0 
 #usage:        marp [-s --set-nicknames] [-u --update-vendors] [-h --help]
 #version:      0.8
