@@ -121,7 +121,7 @@ arp -a | grep -v $EXCLUDE | while read LINE ; do
     NICKNAME="${NICKNAMES["$RAW_MAC"]}"
 
     # Print the wole line:
-    echo -e "$LINE $NICK_COLOR$NICKNAME - $VEND_COLOR$VENDOR$RESET"
+    echo -e "$LINE $NICK_COLOR$NICKNAME$RESET - $VEND_COLOR$VENDOR$RESET"
 
     # If script is run with '-s' or '--set-nicknames':
     if [ $SET_NICKS -eq "1" ] ; then
