@@ -61,7 +61,7 @@ DL_VENDOR_LIST () {
 	curl -L http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | gsed -r 's/\s+//1' | gsed -r 's/\(base 16\)//g' | gsed -r 's/\s+/ /1' > $CONF_DIR/vendors
 }
 
-# Check/create files:
+# Check/create dirs/files:
 test -d $CONF_DIR || mkdir $CONF_DIR
 test -f $CONF_DIR/nicknames || echo "00:11:22:33:44:55 Example nick" > $CONF_DIR/nicknames
 test -f $CONF_DIR/vendors || DL_VENDOR_LIST
