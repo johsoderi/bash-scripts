@@ -5,7 +5,7 @@
 #date:         2021-02-20
 #bash_ver:     >=4.0
 #usage:        marp [-h --help] [-m --monochrome] [-n --no-scan] [-s --set-nicknames] [-u --update-vendors]
-#version:      0.9
+#version:      1.0
 
 # Example output:
 #
@@ -26,7 +26,7 @@
 # Set defaults:
 CONF_DIR=~/.config/marp      # A directory of your liking
 LAN_SCAN="1"                 # Scan for devices on local network (takes 10-20sec with my setup, YMMV)
-EXCLUDE="(incomplete)"       # I dont need 245 empty lines. If you do, set to "XZBXZKKSZKWBCKRKXZZBTKXZX!!1"
+EXCLUDE="incomplete"         # I dont need 245 empty lines. If you do, set to "XZBXZKKSZKWBCKRKXZZBTKXZX!!1"
 MONOCHROME="0"               # Non-colorized output for non-ANSI terminals, as opposed to:
 NICK_COLOR="\033[32m"        # Green
 VEND_COLOR="\033[34m"        # Blue
@@ -58,13 +58,29 @@ DL_VENDOR_LIST () {
 	# Will auto-download if <CONF_DIR>/vendors doesn't exist, or with arg '-u'.
 	echo "Downloading latest MAC vendor list from ieee.org (c:a 5MiB as of nov -20)"
 	test -f $CONF_DIR/vendors || touch $CONF_DIR/vendors
-	curl -L http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | gsed -r 's/\s+//1' | gsed -r 's/\(base 16\)//g' | gsed -r 's/\s+/ /1' > $CONF_DIR/vendors
+	curl -L http://standards-oui.ieee.org/oui/oui.txt | grep '(base 16)' | "$SED" -r 's/\s+//1' | "$SED" -r 's/\(base 16\)//g' | "$SED" -r 's/\s+/ /1' > $CONF_DIR/vendors
 }
+
+# Check Sed version:
+if [ $(sed --version 2>/dev/null | grep GNU | wc -l) -eq "0" ] ; then
+	if [ $(gsed --version | grep GNU | wc -l) -eq "0" ] ; then
+		echo "This script needs GNU Sed to function properly. For macOS, use homebrew to install gsed"
+		exit 1
+	else
+		SED="gsed"
+	fi
+else
+	SED="sed"
+fi
 
 # Check/create dirs/files:
 test -d $CONF_DIR || mkdir $CONF_DIR
 test -f $CONF_DIR/nicknames || echo "00:11:22:33:44:55 Example nick" > $CONF_DIR/nicknames
 test -f $CONF_DIR/vendors || DL_VENDOR_LIST
+if [ "$(ls -lh $CONF_DIR/vendors | awk '{print  $5}')" = "0" ] ; then
+	DL_VENDOR_LIST
+fi
+
 
 # Read nicknames from config:
 declare -A NICKNAMES
